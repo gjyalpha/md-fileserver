@@ -33,7 +33,7 @@ const config = {
   darkMode: false, // disable dark mode by default
   /// add `markdown-it` plugins
   markdownItPlugins: function (parser) {
-    return parser
+    parser
       .use(require('markdown-it-abbr'))
       .use(require('markdown-it-admon'))
       .use(require('markdown-it-attrs'))
@@ -66,6 +66,19 @@ const config = {
       .use(require('markdown-it-sub'))
       .use(require('markdown-it-sup'))
     // .use(require(other-plugin), {/* options */})
+
+    // Mermaid: emit ```mermaid fences as <pre class="mermaid"> so the bundled
+    // client (client/src/index.js) can render them with mermaid.run().
+    const defaultFence = parser.renderer.rules.fence ||
+      ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options))
+    parser.renderer.rules.fence = (tokens, idx, options, env, self) => {
+      if (tokens[idx].info.trim().toLowerCase() === 'mermaid') {
+        return `<pre class="mermaid">${parser.utils.escapeHtml(tokens[idx].content)}</pre>\n`
+      }
+      return defaultFence(tokens, idx, options, env, self)
+    }
+
+    return parser
   },
   /// template settings
   template: {
